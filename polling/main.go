@@ -41,6 +41,7 @@ func reconcile(ctx context.Context, client kubernetes.Interface) error {
 	// 3. Act on the difference.
 	for ; have < want; have++ {
 		pod := &corev1.Pod{
+			// Kubernetes adds a random ending to GenerateName.
 			ObjectMeta: metav1.ObjectMeta{GenerateName: "demo-", Labels: map[string]string{"app": "demo"}},
 			Spec: corev1.PodSpec{Containers: []corev1.Container{{
 				Name: "pause", Image: "registry.k8s.io/pause:3.10",

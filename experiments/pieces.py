@@ -1,6 +1,7 @@
 # Removes one piece of the PodSet controller at a time and records what breaks.
-# Usage, from the repo root with the test cluster running: python3 experiments/pieces.py
-import os, re, shutil, signal, subprocess, tempfile, time
+# Usage, from the repo root with the test cluster running: python3 experiments/pieces.py ["no Owns" ...]
+# Stop your own copy of the controller first. This deletes every PodSet in the default namespace.
+import os, shutil, signal, subprocess, sys, tempfile, time
 
 ENV = {**os.environ, "KUBECONFIG": os.path.abspath("kind.kubeconfig")}
 TIME = 'set.Status.CheckedAt = time.Now().Format(%s)\n\tset.Status.Ready = ready\n\treturn'
@@ -20,6 +21,7 @@ VARIANTS = {
     "no Owns": {"main.go": [("Owns(&corev1.Pod{}). // and when a Pod that belongs to one changes\n", ""), ('\tcorev1 "k8s.io/api/core/v1"\n', "")]},
     "no owner reference": {"reconcile.go": [("if err := ctrl.SetControllerReference(set, pod, r.Scheme()); err != nil {\n\t\treturn err\n\t}\n", "")]},
     "no IgnoreNotFound": {"reconcile.go": [("return ctrl.Result{}, client.IgnoreNotFound(err) //", "return ctrl.Result{}, err //")]},
+    "no check before writing status": {"reconcile.go": [(SAME, "set.Status.Ready = ready\n\treturn")]},
     "time in status": checked_at("time.RFC3339Nano"),
     "time in status, whole seconds": checked_at("time.RFC3339"),
 }
@@ -94,7 +96,7 @@ def run(name, src):
         shutil.rmtree(src)
 
 
-built = {name: build(name, edits) for name, edits in VARIANTS.items()}
+built = {name: build(name, edits) for name, edits in VARIANTS.items() if name in sys.argv[1:] or not sys.argv[1:]}
 for name, src in built.items():
     run(name, src)
 kubectl("apply", "-f", "podset/crd.yaml")

@@ -23,7 +23,7 @@ go run sigs.k8s.io/kind@v0.33.0 create cluster --name controllers \
 export KUBECONFIG=$PWD/kind.kubeconfig
 ```
 
-The cluster gets its own kubeconfig file, so nothing here touches your other clusters. Run the `export` line in every terminal you open.
+The cluster gets its own kubeconfig file. In every new terminal, go to this folder and run the `export` line first. Without it, `kubectl` talks to the cluster you normally use.
 
 ## Run the programs
 
@@ -57,7 +57,7 @@ kubectl apply -f podset/crd.yaml -f podset/deploy.yaml
 ## Run the experiments
 
 ```bash
-python3 experiments/pieces.py               # removes one piece of the PodSet controller at a time
+python3 experiments/pieces.py               # removes one piece of the PodSet controller at a time. Deletes your PodSets.
 go run ./experiments/measure traffic        # polling against an informer, 60 seconds
 go run ./experiments/measure lag            # how far the informer's memory is behind
 go run ./experiments/measure cut 20s        # what happens when the connection drops
