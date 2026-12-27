@@ -1,0 +1,7 @@
+apiVersion: demo.example.com/v1
+kind: PodSet
+metadata:
+  name: demo
+spec:
+  replicas: 3
+  image: registry.k8s.io/pause:3.10

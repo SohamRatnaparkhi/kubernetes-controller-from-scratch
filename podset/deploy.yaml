@@ -1,0 +1,43 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: podset-controller, namespace: default }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: { name: podset-controller }
+rules:
+  - apiGroups: [demo.example.com]
+    resources: [podsets]
+    verbs: [get, list, watch]
+  - apiGroups: [demo.example.com]
+    resources: [podsets/status]
+    verbs: [update]
+  - apiGroups: [demo.example.com]
+    resources: [podsets/finalizers] # needed on clusters that check who may set an owner
+    verbs: [update]
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch, create, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: { name: podset-controller }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: podset-controller }
+subjects:
+  - { kind: ServiceAccount, name: podset-controller, namespace: default }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: podset-controller, namespace: default }
+spec:
+  replicas: 1
+  strategy: { type: Recreate } # never run two copies at once
+  selector: { matchLabels: { app: podset-controller } }
+  template:
+    metadata: { labels: { app: podset-controller } }
+    spec:
+      serviceAccountName: podset-controller
+      containers:
+        - name: controller
+          image: podset-controller:dev
+          imagePullPolicy: Never # kind load put it on the node
