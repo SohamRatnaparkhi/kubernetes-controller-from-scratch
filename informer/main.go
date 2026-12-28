@@ -44,7 +44,8 @@ func main() {
 	config.Wrap(func(next http.RoundTripper) http.RoundTripper { return logRequests{next} })
 	client := kubernetes.NewForConfigOrDie(config)
 
-	// The informer: one watch on Pods, narrowed to one namespace and label. The 0 turns off resyncs.
+	// The informer: one watch on Pods, narrowed to one namespace and label.
+	// The 0 means: don't send me the same Pods again on a timer.
 	factory := informers.NewSharedInformerFactoryWithOptions(client, 0,
 		informers.WithNamespace("default"),
 		informers.WithTweakListOptions(func(o *metav1.ListOptions) { o.LabelSelector = "app=demo" }))
