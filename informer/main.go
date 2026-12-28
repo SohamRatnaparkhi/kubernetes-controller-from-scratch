@@ -44,17 +44,17 @@ func main() {
 	config.Wrap(func(next http.RoundTripper) http.RoundTripper { return logRequests{next} })
 	client := kubernetes.NewForConfigOrDie(config)
 
-	// The informer: one watch on Pods, narrowed to one namespace and label.
+	// The informer: one watch on Pods, narrowed to one namespace and label. The 0 turns off resyncs.
 	factory := informers.NewSharedInformerFactoryWithOptions(client, 0,
 		informers.WithNamespace("default"),
 		informers.WithTweakListOptions(func(o *metav1.ListOptions) { o.LabelSelector = "app=demo" }))
 	pods := factory.Core().V1().Pods()
 
-	// Every event becomes the same key. The event itself is thrown away.
+	// Every event puts the same key, "demo", on the queue. What happened is only printed.
 	queue := workqueue.NewTypedRateLimitingQueue(workqueue.DefaultTypedControllerRateLimiter[string]())
 	event := func(kind string, obj any) {
-		key, _ := cache.DeletionHandlingMetaNamespaceKeyFunc(obj)
-		say("event      %s %s", kind, key)
+		pod, _ := cache.DeletionHandlingMetaNamespaceKeyFunc(obj) // "namespace/name"
+		say("event      %s %s", kind, pod)
 		queue.Add("demo")
 	}
 	pods.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
@@ -64,7 +64,7 @@ func main() {
 	})
 
 	factory.Start(ctx.Done())
-	cache.WaitForCacheSync(ctx.Done(), pods.Informer().HasSynced)
+	cache.WaitForCacheSync(ctx.Done(), pods.Informer().HasSynced) // wait until every existing Pod is loaded
 	say("synced")
 
 	queue.Add("demo")

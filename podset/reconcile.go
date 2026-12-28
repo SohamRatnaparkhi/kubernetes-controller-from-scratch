@@ -45,7 +45,7 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 			if isReady(pod) {
 				ready++
 			}
-			delete(have, name) // wanted, so it isn't an extra
+			delete(have, name) // only from this map: what stays in it is extra
 			continue
 		}
 		if err := r.createPod(ctx, &set, name); err != nil {
